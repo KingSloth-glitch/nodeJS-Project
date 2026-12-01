@@ -1,14 +1,24 @@
+import 'dotenv/config';
 import express from 'express';
+import { connectDB } from './config/database.js';
+import authRoutes from './routes/authRoutes.js';
 
 const app = express();
-const port = 3000;
+const port = Number(process.env.PORT) || 3000;
 
 app.use(express.json());
+app.use('/api/auth', authRoutes);
 
 app.get('/', (req, res) => {
   res.send('Booking of rooms api is running');
 });
 
-app.listen(port, () => {
-  console.log('server is running on port ${port}');
-});
+async function startServer() {
+  await connectDB();
+
+  app.listen(port, () => {
+    console.log(`server is running on port ${port}`);
+  });
+}
+
+startServer();
