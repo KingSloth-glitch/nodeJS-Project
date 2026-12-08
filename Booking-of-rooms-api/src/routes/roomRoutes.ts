@@ -1,0 +1,158 @@
+import express from 'express';
+import Room from '../models/room.js';
+import {
+  authenticateToken,
+  authorizeAdmin,
+  AuthRequest,
+} from '../Middleware/authMiddleware.js';
+
+const router = express.Router();
+
+router.get('/', authenticateToken, async (req, res) => {
+  try {
+    const rooms = await Room.find();
+
+    return res.status(200).json({
+      message: 'Rum hämtade',
+      rooms,
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: 'Fel vid hämtning av rum',
+    });
+  }
+});
+
+router.post('/', authenticateToken, authorizeAdmin, async (req, res) => {
+  try {
+    const { name, capacity, type } = req.body;
+
+    if (!name || capacity === undefined || !type) {
+      return res.status(400).json({
+        message: 'alla fält måste fyllas i',
+      });
+    }
+
+    if (typeof capacity !== 'number' || capacity <= 0) {
+      return res.status(400).json({
+        message: 'kapacitet måste vara ett positivt tal',
+      });
+    }
+
+    if (!['workspace', 'conference'].includes(type)) {
+      return res.status(400).json({
+        message: 'ogiltig rumstyp',
+      });
+    }
+
+    const newRoom = new Room({
+      name,
+      capacity,
+      type,
+    });
+
+    await newRoom.save();
+
+    return res.status(201).json({
+      message: 'Rum skapades',
+      room: newRoom,
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: 'Fel vid skapande av rum',
+    });
+  }
+});
+
+router.put('/:id', authenticateToken, authorizeAdmin, async (req, res) => {
+  try {
+    const id = req.params.id;
+    const { name, capacity, type } = req.body;
+
+    if (!name || capacity === undefined || !type) {
+      return res.status(400).json({
+        message: 'Alla fält måste fyllas i',
+      });
+    }
+
+    if (typeof capacity !== 'number' || capacity <= 0) {
+      return res.status(400).json({
+        message: 'Kapacitet måste vara ett positivt tal',
+      });
+    }
+
+    if (!['workspace', 'conference'].includes(type)) {
+      return res.status(400).json({
+        message: 'Ogiltig rumstyp',
+      });
+    }
+
+    if (typeof id !== 'string' || !/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({
+        message: 'Ogiltigt rum-ID',
+      });
+    }
+
+    const updatedRoom = await Room.findByIdAndUpdate(
+      id,
+      { name, capacity, type },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedRoom) {
+      return res.status(404).json({
+        message: 'Rum hittades inte',
+      });
+    }
+
+    return res.status(200).json({
+      message: 'Rum uppdaterades',
+      room: updatedRoom,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: 'Fel vid uppdatering av rum',
+    });
+  }
+});
+
+router.delete('/:id', authenticateToken, authorizeAdmin, async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    // Kontrollera att ID är giltigt
+    if (typeof id !== 'string' || !/^[0-9a-fA-F]{24}$/.test(id)) {
+      return res.status(400).json({
+        message: 'Ogiltigt rum-ID',
+      });
+    }
+
+    // Hitta och ta bort rummet
+    const deletedRoom = await Room.findByIdAndDelete(id);
+
+    // Kontrollera att rummet finns
+    if (!deletedRoom) {
+      return res.status(404).json({
+        message: 'Rummet hittades inte',
+      });
+    }
+
+    return res.status(200).json({
+      message: 'Rummet har tagits bort',
+      room: deletedRoom,
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: 'Fel vid borttagning av rum',
+    });
+  }
+});
+
+export default router;
