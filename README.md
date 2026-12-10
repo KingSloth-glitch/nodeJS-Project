@@ -42,6 +42,19 @@ Används för att skapa ett nytt användarkonto.
 
 Lösenordet hashats med bcrypt innan det sparas i databasen.
 
+**Request body (JSON):**
+
+```json
+{
+  "username": "testuser",
+  "password": "password123"
+}
+
+{
+  "message": "Användare skapad"
+}
+```
+
 ### Inloggning
 
 **POST /api/auth/login**
@@ -49,6 +62,21 @@ Lösenordet hashats med bcrypt innan det sparas i databasen.
 Används för att logga in med användarnamn och lösenord.
 
 Vid lyckad inloggning returneras en JWT-token som används för att komma åt skyddade endpoints.
+
+```markdown
+**Request body (JSON):**
+
+```json
+{
+  "username": "testuser",
+  "password": "password123"
+}
+
+{
+  "message": "Inloggning lyckad",
+  "token": "JWT_TOKEN"
+}
+```
 
 ### Användarroller
 
@@ -63,10 +91,33 @@ API:et har två användarroller:
 
 Hämtar en lista över alla användare. Lösenorden visas inte i svaret.
 
+**Headers:**
+
+```http
+Authorization: Bearer JWT_TOKEN
+{
+  "message": "Användare hämtade",
+  "users": [
+    {
+      "_id": "USER_ID",
+      "username": "testuser",
+      "role": "user"
+    }
+  ]
+}
+```
 **DELETE /api/users/:id**
 
 Tar bort ett användarkonto baserat på användarens ID. Användarens bokningar tas också bort. En administratör kan inte ta bort sitt eget konto.
+```markdown
+**Headers:**
 
+```http
+Authorization: Bearer JWT_TOKEN
+{
+  "message": "Användarkontot har tagits bort"
+}
+```
 ## Rumsfunktioner
 
 Inloggade användare kan hämta rum. Endast administratörer kan skapa, uppdatera och ta bort rum.
@@ -83,18 +134,81 @@ Hämtar en lista över alla rum i databasen.
 
 Skapar ett nytt rum. Endast administratörer har behörighet.
 
+**Behörighet:** Endast Admin.
+
+**Request body (JSON):**
+
+```json
+{
+  "name": "Konferensrum 1",
+  "capacity": 10,
+  "type": "conference"
+}
+
+{
+  "message": "Rum skapades",
+  "room": {
+    "_id": "ROOM_ID",
+    "name": "Konferensrum 1",
+    "capacity": 10,
+    "type": "conference"
+  }
+}
+```
+
 ### Uppdatera ett rum
 
 **PUT /api/rooms/:id**
 
 Uppdaterar information om ett befintligt rum. Endast administratörer har behörighet.
 
+**Behörighet:** Endast Admin.
+
+**URL-parameter:**
+- `id`: ID för rummet som ska uppdateras.
+
+**Request body (JSON):**
+
+```json
+{
+  "name": "Konferensrum 2",
+  "capacity": 12,
+  "type": "conference"
+}
+{
+  "message": "Rum uppdaterades",
+  "room": {
+    "_id": "ROOM_ID",
+    "name": "Konferensrum 2",
+    "capacity": 12,
+    "type": "conference"
+  }
+}
+```
 ### Ta bort ett rum
 
 **DELETE /api/rooms/:id**
 
 Tar bort ett rum från databasen. Endast administratörer har behörighet.
 
+**Behörighet:** Endast Admin.
+
+**URL-parameter:**
+- `id`: ID för rummet som ska tas bort.
+
+**Svar vid lyckad borttagning (200):**
+
+```json
+{
+  "message": "Rummet har tagits bort",
+  "room": {
+    "_id": "ROOM_ID",
+    "name": "Konferensrum 1",
+    "capacity": 10,
+    "type": "conference"
+  }
+}
+```
 ### Information om rum
 
 Varje rum innehåller följande information:
@@ -113,6 +227,13 @@ Användare kan skapa och hantera sina egna rumsbokningar. Administratörer kan h
 
 Hämtar bokningar. Vanliga användare ser sina egna bokningar, medan administratörer kan se alla bokningar.
 
+**Behörighet:** Inloggade användare.
+
+**Headers:**
+
+```http
+Authorization: Bearer JWT_TOKEN
+```
 ### Skapa en bokning
 
 **POST /api/bookings**
@@ -121,18 +242,75 @@ Skapar en ny bokning genom att ange vilket rum som ska bokas samt start- och slu
 
 API:et kontrollerar att rummet är ledigt under den valda tiden för att förhindra dubbelbokningar.
 
+**Behörighet:** Inloggade användare.
+
+**Headers:**
+
+```http
+Authorization: Bearer JWT_TOKEN
+{
+  "roomId": "ROOM_ID",
+  "startTime": "2026-12-15T09:00:00.000Z",
+  "endTime": "2026-12-15T12:00:00.000Z"
+}
+{
+  "message": "Bokning skapad",
+  "booking": {
+    "roomId": "ROOM_ID",
+    "userId": "USER_ID",
+    "startTime": "2026-12-15T09:00:00.000Z",
+    "endTime": "2026-12-15T12:00:00.000Z"
+  }
+}
+```
 ### Uppdatera en bokning
 
 **PUT /api/bookings/:id**
 
 Uppdaterar en befintlig bokning. Användaren kan ändra sina egna bokningar och administratörer kan ändra alla bokningar.
+**Behörighet:** Bokningens skapare eller Admin.
 
+**Headers:**
+
+```http
+Authorization: Bearer JWT_TOKEN
+bokning
+{
+  "roomId": "ROOM_ID",
+  "startTime": "2026-12-15T13:00:00.000Z",
+  "endTime": "2026-12-15T15:00:00.000Z"
+}
+{
+  "message": "Bokning uppdaterad",
+  "booking": {
+    "roomId": "ROOM_ID",
+    "userId": "USER_ID",
+    "startTime": "2026-12-15T13:00:00.000Z",
+    "endTime": "2026-12-15T15:00:00.000Z"
+  }
+}
+```
 ### Ta bort en bokning
 
 **DELETE /api/bookings/:id**
 
 Tar bort en bokning. Användaren kan ta bort sina egna bokningar och administratörer kan ta bort alla bokningar.
+**Behörighet:** Bokningens skapare eller Admin.
 
+**Headers:**
+
+```http
+Authorization: Bearer JWT_TOKEN
+{
+  "message": "Bokningen togs bort",
+  "booking": {
+    "roomId": "ROOM_ID",
+    "userId": "USER_ID",
+    "startTime": "2026-12-15T09:00:00.000Z",
+    "endTime": "2026-12-15T12:00:00.000Z"
+  }
+}
+```
 ### Information om bokningar
 
 Varje bokning innehåller:
