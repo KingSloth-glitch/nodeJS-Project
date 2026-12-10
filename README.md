@@ -57,9 +57,19 @@ API:et har två användarroller:
 - **User:** Kan skapa och hantera sina egna bokningar.
 - **Admin:** Har behörighet att hantera rum och användarkonton samt se alla bokningar.
 
+### Hantera användarkonton (Endast Admin)
+
+**GET /api/users**
+
+Hämtar en lista över alla användare. Lösenorden visas inte i svaret.
+
+**DELETE /api/users/:id**
+
+Tar bort ett användarkonto baserat på användarens ID. Användarens bokningar tas också bort. En administratör kan inte ta bort sitt eget konto.
+
 ## Rumsfunktioner
 
-Administratörer kan hantera rum i bokningsplattformen.
+Inloggade användare kan hämta rum. Endast administratörer kan skapa, uppdatera och ta bort rum.
 
 ### Hämta alla rum
 
