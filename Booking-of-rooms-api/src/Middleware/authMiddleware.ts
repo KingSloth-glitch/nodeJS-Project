@@ -14,13 +14,19 @@ export function authenticateToken(
   next: NextFunction
 ) {
   try {
-    const authHeader = req.headers['authorization'];
+    const authHeader = req.headers.authorization;
 
-    const token = authHeader && authHeader.split(' ')[1];
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        message: 'Ogiltig eller saknad Authorization-header',
+      });
+    }
+
+    const token = authHeader.split(' ')[1];
 
     if (!token) {
       return res.status(401).json({
-        message: 'ingen token kunde hittas',
+        message: 'Token saknas',
       });
     }
 
@@ -33,7 +39,6 @@ export function authenticateToken(
     }
 
     const decoded = jwt.verify(token, secret);
-    console.log('Decoded token:', decoded);
 
     if (
       typeof decoded === 'string' ||

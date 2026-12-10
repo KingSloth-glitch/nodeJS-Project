@@ -17,6 +17,11 @@ async function clearBookingCache(userId: string) {
 
 router.post('/', authenticateToken, async (req: AuthRequest, res) => {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({
+        message: 'Ogiltig förfrågan',
+      });
+    }
     const { roomId, startTime, endTime } = req.body;
 
     if (!roomId || !startTime || !endTime) {
@@ -132,6 +137,11 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 
 router.put('/:id', authenticateToken, async (req: AuthRequest, res) => {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({
+        message: 'Ogiltig förfrågan',
+      });
+    }
     const bookingId = req.params.id;
 
     if (typeof bookingId !== 'string') {
@@ -261,12 +271,6 @@ router.delete('/:id', authenticateToken, async (req: AuthRequest, res) => {
       message: 'Bokning borttagen',
       bookingId: booking._id,
     });
-
-    if (!booking) {
-      return res.status(404).json({
-        message: 'Bokning hittades inte',
-      });
-    }
 
     await clearBookingCache(booking.userId.toString());
 

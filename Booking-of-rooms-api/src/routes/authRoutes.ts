@@ -7,15 +7,33 @@ const router = express.Router();
 
 router.post('/register', async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({
+        message: 'Ogiltig förfrågan',
+      });
+    }
     const { username, password } = req.body;
 
-    if (!username || !password) {
+    if (
+      typeof username !== 'string' ||
+      typeof password !== 'string' ||
+      !username.trim() ||
+      !password
+    ) {
       return res.status(400).json({
-        message: 'Username and password are required',
+        message: 'Användarnamn och lösenord måste anges',
       });
     }
 
-    const existingUser = await User.findOne({ username });
+    const normalizedUsername = username.trim();
+
+    if (password.length < 6) {
+      return res.status(400).json({
+        message: 'Lösenordet måste innehålla minst 6 tecken',
+      });
+    }
+
+    const existingUser = await User.findOne({ username: normalizedUsername });
 
     if (existingUser) {
       return res.status(409).json({
@@ -26,7 +44,7 @@ router.post('/register', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = new User({
-      username,
+      username: normalizedUsername,
       password: hashedPassword,
     });
 
@@ -45,15 +63,27 @@ router.post('/register', async (req, res) => {
 
 router.post('/login', async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({
+        message: 'Ogiltig förfrågan',
+      });
+    }
     const { username, password } = req.body;
 
-    if (!username || !password) {
+    if (
+      typeof username !== 'string' ||
+      typeof password !== 'string' ||
+      !username.trim() ||
+      !password
+    ) {
       return res.status(400).json({
-        message: 'Username and password are required',
+        message: 'Användarnamn och lösenord måste anges',
       });
     }
 
-    const user = await User.findOne({ username });
+    const normalizedUsername = username.trim();
+
+    const user = await User.findOne({ username: normalizedUsername });
 
     if (!user) {
       return res.status(404).json({

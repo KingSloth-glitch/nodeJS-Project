@@ -40,11 +40,21 @@ router.get('/', authenticateToken, async (req: AuthRequest, res) => {
 
 router.post('/', authenticateToken, authorizeAdmin, async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({
+        message: 'Ogiltig förfrågan',
+      });
+    }
     const { name, capacity, type } = req.body;
 
-    if (!name || capacity === undefined || !type) {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      capacity === undefined ||
+      !type
+    ) {
       return res.status(400).json({
-        message: 'alla fält måste fyllas i',
+        message: 'Alla fält måste fyllas i korrekt',
       });
     }
 
@@ -61,7 +71,7 @@ router.post('/', authenticateToken, authorizeAdmin, async (req, res) => {
     }
 
     const newRoom = new Room({
-      name,
+      name: name.trim(),
       capacity,
       type,
     });
@@ -85,12 +95,22 @@ router.post('/', authenticateToken, authorizeAdmin, async (req, res) => {
 
 router.put('/:id', authenticateToken, authorizeAdmin, async (req, res) => {
   try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({
+        message: 'Ogiltig förfrågan',
+      });
+    }
     const id = req.params.id;
     const { name, capacity, type } = req.body;
 
-    if (!name || capacity === undefined || !type) {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      capacity === undefined ||
+      !type
+    ) {
       return res.status(400).json({
-        message: 'Alla fält måste fyllas i',
+        message: 'Alla fält måste fyllas i korrekt',
       });
     }
 
@@ -114,7 +134,7 @@ router.put('/:id', authenticateToken, authorizeAdmin, async (req, res) => {
 
     const updatedRoom = await Room.findByIdAndUpdate(
       id,
-      { name, capacity, type },
+      { name: name.trim(), capacity, type },
       { new: true, runValidators: true }
     );
 
@@ -151,6 +171,13 @@ router.delete('/:id', authenticateToken, authorizeAdmin, async (req, res) => {
 
     // Hitta och ta bort rummet
     const deletedRoom = await Room.findByIdAndDelete(id);
+
+    // Kontrollera att rummet finns
+    if (!deletedRoom) {
+      return res.status(404).json({
+        message: 'Rummet hittades inte',
+      });
+    }
 
     await redisClient.del('rooms');
 
