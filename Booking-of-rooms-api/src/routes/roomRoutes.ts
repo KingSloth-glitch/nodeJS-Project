@@ -5,20 +5,33 @@ import {
   authorizeAdmin,
   AuthRequest,
 } from '../Middleware/authMiddleware.js';
+import redisClient from '../config/redis.js';
 
 const router = express.Router();
 
-router.get('/', authenticateToken, async (req, res) => {
+router.get('/', authenticateToken, async (req: AuthRequest, res) => {
   try {
+    const cachedRooms = await redisClient.get('rooms');
+
+    if (cachedRooms) {
+      return res.status(200).json({
+        message: 'Rum hämtade från cache',
+        rooms: JSON.parse(cachedRooms),
+      });
+    }
+
     const rooms = await Room.find();
 
+    await redisClient.set('rooms', JSON.stringify(rooms), {
+      EX: 60,
+    });
+
     return res.status(200).json({
-      message: 'Rum hämtade',
+      message: 'Rum hämtade från databasen',
       rooms,
     });
   } catch (error) {
     console.error(error);
-
     return res.status(500).json({
       message: 'Fel vid hämtning av rum',
     });
@@ -54,6 +67,8 @@ router.post('/', authenticateToken, authorizeAdmin, async (req, res) => {
     });
 
     await newRoom.save();
+
+    await redisClient.del('rooms');
 
     return res.status(201).json({
       message: 'Rum skapades',
@@ -109,6 +124,8 @@ router.put('/:id', authenticateToken, authorizeAdmin, async (req, res) => {
       });
     }
 
+    await redisClient.del('rooms');
+
     return res.status(200).json({
       message: 'Rum uppdaterades',
       room: updatedRoom,
@@ -134,6 +151,8 @@ router.delete('/:id', authenticateToken, authorizeAdmin, async (req, res) => {
 
     // Hitta och ta bort rummet
     const deletedRoom = await Room.findByIdAndDelete(id);
+
+    await redisClient.del('rooms');
 
     // Kontrollera att rummet finns
     if (!deletedRoom) {
